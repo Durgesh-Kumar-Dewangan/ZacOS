@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">ZacOS</string>
+    <string name="tagline">Your Android. Your Workspaces. Your Operating Environment.</string>
+    <string name="capture_tile_label">ZacOS Capture</string>
+    <string name="vpn_service_label">ZacOS Firewall</string>
+    <string name="capture_channel_name">Capture Studio</string>
+    <string name="firewall_channel_name">ZacOS Firewall</string>
+    <string name="linux_channel_name">Debian Environment</string>
+</resources>

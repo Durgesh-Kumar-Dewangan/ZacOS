@@ -1,0 +1,6 @@
+{
+  "name": "ZacOS",
+  "description": "Multi-workspace Android launcher, floating desktop, encrypted vault, file explorer, Debian environment, VM manager, firewall, and Capture Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
