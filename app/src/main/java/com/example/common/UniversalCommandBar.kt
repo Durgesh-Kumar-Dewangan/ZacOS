@@ -1,9 +1,11 @@
 package com.example.common
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,14 +15,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,15 +43,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.launcher.DeviceAppsRepository
+import com.example.launcher.InstalledAndroidApp
 import com.example.ui.theme.ZacAmber
 import com.example.ui.theme.ZacBgPrimary
 import com.example.ui.theme.ZacBorder
 import com.example.ui.theme.ZacCrimson
 import com.example.ui.theme.ZacCyan
 import com.example.ui.theme.ZacEmerald
+import com.example.ui.theme.ZacLime
 import com.example.ui.theme.ZacSurface
+import com.example.ui.theme.ZacSurfaceElevated
 import com.example.ui.theme.ZacTextSecondary
 
 data class CommandAction(
@@ -106,12 +118,21 @@ object CommandCatalog {
 
 @Composable
 fun UniversalCommandBarScreen(
+    installedApps: List<InstalledAndroidApp> = emptyList(),
     onBack: () -> Unit,
     onExecuteCommand: (CommandAction) -> Unit
 ) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var pendingDestructive by remember { mutableStateOf<CommandAction?>(null) }
     val matches = remember(query) { CommandCatalog.match(query) }
+    val matchingApps = remember(query, installedApps) {
+        val q = query.trim()
+        if (q.isBlank()) installedApps.take(8)
+        else installedApps.filter {
+            it.label.contains(q, ignoreCase = true) || it.packageName.contains(q, ignoreCase = true)
+        }.take(18)
+    }
 
     Column(
         modifier = Modifier
@@ -121,16 +142,16 @@ fun UniversalCommandBarScreen(
             .padding(16.dp)
     ) {
         ZacScreenHeader(
-            title = "Universal Command Bar",
-            subtitle = "Type natural actions, workspace switches, or file queries",
+            title = "Universal Launcher Search",
+            subtitle = "Search installed apps, ZacOS tools, or natural actions",
             onBack = onBack
         )
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("e.g. Open Terminal, Search Files report, Start Screen Recording") },
-            leadingIcon = { Icon(Icons.Default.Terminal, contentDescription = null, tint = ZacCyan) },
+            placeholder = { Text("Search any app, Open Terminal, Search Files report...") },
+            leadingIcon = { Icon(Icons.Default.Terminal, contentDescription = null, tint = ZacLime) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
                     IconButton(onClick = { query = "" }) {
@@ -139,42 +160,106 @@ fun UniversalCommandBarScreen(
                 }
             },
             singleLine = true,
+            shape = CircleShape,
             modifier = Modifier.fillMaxWidth().testTag("command_bar_input")
         )
         Spacer(Modifier.height(12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(matches, key = { it.id }) { cmd ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(ZacSurface)
-                        .border(1.dp, if (cmd.isDestructive) ZacAmber.copy(alpha = 0.5f) else ZacBorder, RoundedCornerShape(14.dp))
-                        .clickable {
-                            if (cmd.isDestructive) {
-                                pendingDestructive = cmd
+            if (matchingApps.isNotEmpty()) {
+                item(key = "header_device_apps") {
+                    Text(
+                        text = if (query.isBlank()) "Quick Launch Device Apps" else "Installed Apps (${matchingApps.size})",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ZacLime,
+                        modifier = Modifier.padding(vertical = 2.dp)
+                    )
+                }
+                items(matchingApps, key = { "app_${it.stableKey}" }) { app ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(ZacSurface)
+                            .border(1.dp, ZacBorder, RoundedCornerShape(16.dp))
+                            .clickable {
+                                DeviceAppsRepository.launchApp(context, app)
+                                onBack()
+                            }
+                            .padding(12.dp)
+                            .testTag("cmd_app_${app.packageName}"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(ZacSurfaceElevated)
+                                .border(1.dp, ZacBorder, RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (app.icon != null) {
+                                Image(
+                                    bitmap = app.icon,
+                                    contentDescription = app.label,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             } else {
-                                onExecuteCommand(cmd)
+                                Icon(Icons.Rounded.Apps, contentDescription = app.label, tint = ZacLime, modifier = Modifier.size(20.dp))
                             }
                         }
-                        .padding(14.dp)
-                        .testTag("cmd_item_${cmd.id}"),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(cmd.title, style = MaterialTheme.typography.titleMedium)
-                            ZacStatusBadge(cmd.category, if (cmd.isDestructive) ZacAmber else ZacCyan)
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(app.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(app.categoryLabel, style = MaterialTheme.typography.labelSmall, color = ZacTextSecondary)
                         }
-                        Spacer(Modifier.height(3.dp))
-                        Text(cmd.description, style = MaterialTheme.typography.bodySmall, color = ZacTextSecondary)
+                        ZacStatusBadge("LAUNCH", ZacLime)
                     }
-                    Icon(
-                        imageVector = if (cmd.isDestructive) Icons.Default.Warning else Icons.Default.PlayArrow,
-                        contentDescription = "Execute",
-                        tint = if (cmd.isDestructive) ZacAmber else ZacEmerald,
-                        modifier = Modifier.size(22.dp)
+                }
+            }
+
+            if (matches.isNotEmpty()) {
+                item(key = "header_zacos_cmds") {
+                    Text(
+                        text = "ZacOS Actions",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ZacTextSecondary,
+                        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
                     )
+                }
+                items(matches, key = { it.id }) { cmd ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(ZacSurface)
+                            .border(1.dp, if (cmd.isDestructive) ZacAmber.copy(alpha = 0.5f) else ZacBorder, RoundedCornerShape(14.dp))
+                            .clickable {
+                                if (cmd.isDestructive) {
+                                    pendingDestructive = cmd
+                                } else {
+                                    onExecuteCommand(cmd)
+                                }
+                            }
+                            .padding(14.dp)
+                            .testTag("cmd_item_${cmd.id}"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(cmd.title, style = MaterialTheme.typography.titleMedium)
+                                ZacStatusBadge(cmd.category, if (cmd.isDestructive) ZacAmber else ZacCyan)
+                            }
+                            Spacer(Modifier.height(3.dp))
+                            Text(cmd.description, style = MaterialTheme.typography.bodySmall, color = ZacTextSecondary)
+                        }
+                        Icon(
+                            imageVector = if (cmd.isDestructive) Icons.Default.Warning else Icons.Default.PlayArrow,
+                            contentDescription = "Execute",
+                            tint = if (cmd.isDestructive) ZacAmber else ZacEmerald,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
         }

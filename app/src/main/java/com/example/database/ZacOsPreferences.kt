@@ -34,6 +34,7 @@ data class ZacOsSettingsState(
     val wallpaperStyle: String = "nebula_cyan",
     val iconStyle: String = "neon_squircle",
     val dockAppsCsv: String = "explorer,terminal,web_reader,capture_studio,settings",
+    val pinnedPackagesCsv: String = "",
     val flagSecureProtected: Boolean = true,
     val clipboardExpirySeconds: Int = 180,
     val panicStopLinux: Boolean = true,
@@ -77,6 +78,7 @@ class ZacOsPreferences(private val context: Context) {
         val WALLPAPER_STYLE = stringPreferencesKey("wallpaper_style")
         val ICON_STYLE = stringPreferencesKey("icon_style")
         val DOCK_APPS = stringPreferencesKey("dock_apps")
+        val PINNED_PACKAGES = stringPreferencesKey("pinned_packages")
         val FLAG_SECURE = booleanPreferencesKey("flag_secure")
         val CLIPBOARD_EXPIRY = intPreferencesKey("clipboard_expiry")
         val PANIC_STOP_LINUX = booleanPreferencesKey("panic_stop_linux")
@@ -120,6 +122,7 @@ class ZacOsPreferences(private val context: Context) {
             wallpaperStyle = p[Keys.WALLPAPER_STYLE] ?: "nebula_cyan",
             iconStyle = p[Keys.ICON_STYLE] ?: "neon_squircle",
             dockAppsCsv = p[Keys.DOCK_APPS] ?: "explorer,terminal,web_reader,capture_studio,settings",
+            pinnedPackagesCsv = p[Keys.PINNED_PACKAGES] ?: "",
             flagSecureProtected = p[Keys.FLAG_SECURE] ?: true,
             clipboardExpirySeconds = p[Keys.CLIPBOARD_EXPIRY] ?: 180,
             panicStopLinux = p[Keys.PANIC_STOP_LINUX] ?: true,
@@ -246,6 +249,7 @@ class ZacOsPreferences(private val context: Context) {
                 "wallpaper" -> p[Keys.WALLPAPER_STYLE] = value
                 "icon_style" -> p[Keys.ICON_STYLE] = value
                 "dock_apps" -> p[Keys.DOCK_APPS] = value
+                "pinned_packages" -> p[Keys.PINNED_PACKAGES] = value
                 "blocked_domains" -> p[Keys.BLOCKED_DOMAINS] = value
                 "c_res" -> p[Keys.CAPTURE_RES] = value
                 "c_sens" -> p[Keys.CAPTURE_SENSITIVITY] = value

@@ -703,6 +703,83 @@ fun ZacAppIconTile(
 }
 
 @Composable
+fun ZacAndroidAppIconTile(
+    label: String,
+    bitmap: androidx.compose.ui.graphics.ImageBitmap?,
+    iconStyle: String = "neon_squircle",
+    tileSize: Dp = 48.dp,
+    showLabel: Boolean = true,
+    isPinned: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val shape = when (iconStyle) {
+        "circle" -> CircleShape
+        "sharp_frame" -> RoundedCornerShape(8.dp)
+        else -> RoundedCornerShape((tileSize.value * 0.28f).dp)
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+            .padding(4.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(tileSize),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(shape)
+                    .background(ZacSurfaceElevated)
+                    .border(1.dp, ZacBorder, shape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = label,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.GridView,
+                        contentDescription = label,
+                        tint = ZacLime,
+                        modifier = Modifier.size((tileSize.value * 0.48f).dp)
+                    )
+                }
+            }
+            if (isPinned) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(ZacLime)
+                        .border(1.5.dp, ZacBgPrimary, CircleShape)
+                )
+            }
+        }
+        if (showLabel) {
+            Spacer(Modifier.height(5.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = ZacTextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
 fun ZacSettingIconRow(
     icon: ImageVector,
     title: String,

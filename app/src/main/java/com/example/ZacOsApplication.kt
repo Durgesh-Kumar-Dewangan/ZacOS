@@ -16,6 +16,7 @@ import com.example.database.ZacOsDatabase
 import com.example.database.ZacOsPreferences
 import com.example.database.ZacOsSeeder
 import com.example.firewall.FirewallController
+import com.example.launcher.DeviceAppsRepository
 import com.example.security.ByokSecretStore
 import com.example.security.UsbSecurityMonitor
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +45,8 @@ class ZacOsApplication : Application(), DefaultLifecycleObserver {
         private set
     lateinit var byokSecretStore: ByokSecretStore
         private set
+    lateinit var deviceAppsRepository: DeviceAppsRepository
+        private set
 
     private val _backgroundedAtMs = MutableStateFlow(0L)
     val backgroundedAtMs = _backgroundedAtMs.asStateFlow()
@@ -58,6 +61,8 @@ class ZacOsApplication : Application(), DefaultLifecycleObserver {
         captureController = CaptureController(this, database, preferences)
         firewallController = FirewallController(this, database, preferences)
         usbSecurityMonitor = UsbSecurityMonitor()
+        deviceAppsRepository = DeviceAppsRepository(this)
+        deviceAppsRepository.startObserving()
 
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
@@ -98,13 +103,23 @@ class ZacOsApplication : Application(), DefaultLifecycleObserver {
         }
     }
 
+    @Volatile
+    private var suppressNextAutoLockUntilMs: Long = 0L
+
+    fun markLaunchingExternalApp() {
+        // Give user uninterrupted Home experience when returning quickly from a launched Android app
+        suppressNextAutoLockUntilMs = System.currentTimeMillis() + 5_000L
+    }
+
     override fun onStart(owner: LifecycleOwner) {
+        val now = System.currentTimeMillis()
+        if (now < suppressNextAutoLockUntilMs) return
         val bgAt = _backgroundedAtMs.value
         if (bgAt > 0L) {
             appScope.launch {
                 val settings = preferences.getSnapshot()
-                val elapsedSec = (System.currentTimeMillis() - bgAt) / 1000L
-                if (settings.patternHash.isNotBlank() && settings.lockTimeoutSeconds >= 0 && elapsedSec >= settings.lockTimeoutSeconds) {
+                val elapsedSec = (now - bgAt) / 1000L
+                if (settings.patternHash.isNotBlank() && settings.lockTimeoutSeconds > 0 && elapsedSec >= settings.lockTimeoutSeconds) {
                     authRepository.lockSession()
                 }
             }

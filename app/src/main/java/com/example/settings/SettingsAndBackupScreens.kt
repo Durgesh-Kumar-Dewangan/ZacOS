@@ -70,6 +70,7 @@ import com.example.database.ZacOsBackupManager
 import com.example.database.ZacOsDirectories
 import com.example.database.ZacOsSettingsState
 import com.example.filemanager.FileManagerEngine
+import com.example.launcher.DeviceAppsRepository
 import com.example.security.ByokSecretStore
 import com.example.security.ByokSecretsSnapshot
 import com.example.ui.theme.ZacAmber
@@ -124,14 +125,17 @@ fun SettingsScreen(
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Panel 05: Multi-Window, Gestures & Biometric Setting Rows
             item {
+                val isHome = remember { DeviceAppsRepository.checkIsDefaultHome(context) }
+                val homeRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
                 ZacSettingIconRow(
                     icon = Icons.Rounded.Home,
                     title = "Default Home Launcher",
-                    subtitle = "Set ZacOS as Android Home replacement",
+                    subtitle = if (isHome) "ZacOS is your active Android Home launcher" else "Tap to set ZacOS as Android Home replacement",
                     iconTint = ZacLime,
-                    onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } },
+                    onClick = { runCatching { homeRoleLauncher.launch(DeviceAppsRepository.createDefaultHomeIntent(context)) } },
                     trailing = {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ZacTextSecondary)
+                        if (isHome) ZacStatusBadge("ACTIVE", ZacLime)
+                        else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ZacTextSecondary)
                     }
                 )
             }

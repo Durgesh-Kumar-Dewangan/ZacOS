@@ -35,6 +35,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,6 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -62,6 +66,7 @@ import com.example.filemanager.FilePreviewScreen
 import com.example.filemanager.SearchResultsScreen
 import com.example.firewall.FirewallScreen
 import com.example.launcher.AppDrawerScreen
+import com.example.launcher.DeviceAppsRepository
 import com.example.launcher.QuickToolsScreen
 import com.example.launcher.ZacOsHomeScreen
 import com.example.linux.LinuxDesktopScreen
@@ -98,6 +103,7 @@ import kotlinx.coroutines.launch
 class MainActivity : FragmentActivity() {
     private val viewModel: MainViewModel by viewModels()
     private val pendingIntentRoute = mutableStateOf<String?>(null)
+    private val homePressTick = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,9 +113,11 @@ class MainActivity : FragmentActivity() {
         setContent {
             ZacOSTheme {
                 val routeRequest by pendingIntentRoute
+                val homeTick by homePressTick
                 ZacOsRootShell(
                     viewModel = viewModel,
                     initialIntentRoute = routeRequest,
+                    homePressTick = homeTick,
                     onConsumedIntentRoute = { pendingIntentRoute.value = null }
                 )
             }
@@ -122,6 +130,8 @@ class MainActivity : FragmentActivity() {
         val req = intent.getStringExtra("open_route")
         if (!req.isNullOrBlank()) {
             pendingIntentRoute.value = req
+        } else if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            homePressTick.intValue += 1
         }
     }
 }
@@ -130,6 +140,7 @@ class MainActivity : FragmentActivity() {
 private fun ZacOsRootShell(
     viewModel: MainViewModel,
     initialIntentRoute: String?,
+    homePressTick: Int,
     onConsumedIntentRoute: () -> Unit
 ) {
     val authSession by viewModel.authRepository.session.collectAsState()
@@ -154,9 +165,23 @@ private fun ZacOsRootShell(
     val captureState by viewModel.captureController.state.collectAsState()
     val firewallState by viewModel.firewallController.state.collectAsState()
     val vmSessions by VmEngineManager.sessions.collectAsState()
+    val installedApps by viewModel.installedApps.collectAsState()
+    val isLoadingApps by viewModel.isLoadingApps.collectAsState()
+    val isDefaultHome by viewModel.isDefaultHome.collectAsState()
 
     val view = LocalView.current
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshLauncherState()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     if (authSession.stage != AuthStage.AUTHENTICATED) {
         ApplyFlagSecure(enabled = settings.flagSecureProtected)
@@ -184,6 +209,26 @@ private fun ZacOsRootShell(
             onConsumedIntentRoute()
             navController.navigate(ZacOsRoute.CaptureStudio)
         }
+    }
+
+    LaunchedEffect(homePressTick) {
+        if (homePressTick > 0) {
+            navController.popBackStack(ZacOsRoute.Home, inclusive = false)
+        }
+    }
+
+    val defaultHomeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        viewModel.refreshLauncherState()
+    }
+    val onRequestDefaultHome = {
+        runCatching {
+            defaultHomeLauncher.launch(DeviceAppsRepository.createDefaultHomeIntent(view.context))
+        }
+        Unit
+    }
+
+    val pinnedPackageNames = remember(settings.pinnedPackagesCsv) {
+        settings.pinnedPackagesCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
     }
 
     val quickRecordLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
@@ -214,11 +259,17 @@ private fun ZacOsRootShell(
                     workspaces = workspaces,
                     activeWorkspace = activeWorkspace,
                     workspaceWindows = windows,
+                    installedApps = installedApps,
+                    pinnedPackages = pinnedPackageNames,
+                    isDefaultHome = isDefaultHome,
+                    homePressTick = homePressTick,
                     isFirewallActive = firewallState.isRunning,
                     isRecordingActive = captureState.isRecording,
                     linuxStatus = linuxConfig?.status ?: "Not Installed",
                     vmRunningCount = vmSessions.values.count { it.isRunning },
                     onSwitchWorkspace = { viewModel.switchWorkspace(it) },
+                    onTogglePinPackage = { viewModel.togglePinPackage(it) },
+                    onRequestDefaultHome = onRequestDefaultHome,
                     onNavigate = { navController.navigate(it) },
                     onOpenMiniApp = { id, title ->
                         viewModel.openMiniAppWindow(id, title)
@@ -237,6 +288,14 @@ private fun ZacOsRootShell(
 
             composable<ZacOsRoute.AppDrawer> {
                 AppDrawerScreen(
+                    installedApps = installedApps,
+                    isLoadingApps = isLoadingApps,
+                    pinnedPackages = pinnedPackageNames,
+                    isDefaultHome = isDefaultHome,
+                    iconStyle = settings.iconStyle,
+                    onTogglePinPackage = { viewModel.togglePinPackage(it) },
+                    onRequestDefaultHome = onRequestDefaultHome,
+                    onRefreshApps = { viewModel.refreshLauncherState() },
                     onNavigate = { navController.navigate(it) },
                     onOpenMiniApp = { id, title ->
                         viewModel.openMiniAppWindow(id, title)
@@ -525,6 +584,7 @@ private fun ZacOsRootShell(
 
             composable<ZacOsRoute.CommandBar> {
                 UniversalCommandBarScreen(
+                    installedApps = installedApps,
                     onBack = { navController.popBackStack() },
                     onExecuteCommand = { cmd ->
                         viewModel.executeUniversalCommand(

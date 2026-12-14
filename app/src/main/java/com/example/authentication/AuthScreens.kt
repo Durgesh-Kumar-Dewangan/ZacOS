@@ -88,7 +88,7 @@ fun AuthFlowHost(
 
     LaunchedEffect(Unit) {
         if (session.stage == AuthStage.SPLASH) {
-            delay(650L)
+            delay(200L)
             authRepository.initializeStage()
         }
     }

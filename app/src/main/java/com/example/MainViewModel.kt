@@ -22,6 +22,7 @@ import com.example.database.WindowSessionEntity
 import com.example.database.WorkspaceEntity
 import com.example.database.ZacOsDirectories
 import com.example.database.ZacOsSettingsState
+import com.example.launcher.InstalledAndroidApp
 import com.example.linux.LinuxEnvironmentManager
 import com.example.security.ByokSecretsSnapshot
 import com.example.security.CryptoEngine
@@ -49,6 +50,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val backupManager = app.backupManager
     val usbMonitor = app.usbSecurityMonitor
     val byokSecretStore = app.byokSecretStore
+    val deviceAppsRepository = app.deviceAppsRepository
+
+    val installedApps: StateFlow<List<InstalledAndroidApp>> = deviceAppsRepository.installedApps
+    val isLoadingApps: StateFlow<Boolean> = deviceAppsRepository.isLoading
+    val isDefaultHome: StateFlow<Boolean> = deviceAppsRepository.isDefaultHome
 
     val settings: StateFlow<ZacOsSettingsState> = prefs.settingsFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, ZacOsSettingsState())
@@ -111,6 +117,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun switchWorkspace(id: String) = viewModelScope.launch {
         prefs.setActiveWorkspace(id)
+    }
+
+    fun refreshLauncherState() {
+        deviceAppsRepository.refreshDefaultHomeStatus()
+        deviceAppsRepository.refreshApps()
+    }
+
+    fun togglePinPackage(packageName: String) = viewModelScope.launch {
+        val current = settings.value.pinnedPackagesCsv
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toMutableList()
+        if (packageName in current) {
+            current.removeAll { it == packageName }
+        } else {
+            current.add(0, packageName)
+        }
+        prefs.updateString("pinned_packages", current.distinct().take(12).joinToString(","))
     }
 
     fun upsertWorkspace(ws: WorkspaceEntity) = viewModelScope.launch {

@@ -60,8 +60,11 @@
             android:exported="true"
             android:label="@string/app_name"
             android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
             android:resizeableActivity="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:windowSoftInputMode="adjustPan"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density"
             android:theme="@style/Theme.ZacOS">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
