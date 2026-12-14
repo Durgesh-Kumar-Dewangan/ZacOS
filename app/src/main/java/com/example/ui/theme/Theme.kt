@@ -8,17 +8,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
 private val ZacDarkColorScheme = darkColorScheme(
-    primary = ZacCyan,
-    onPrimary = ZacBgPrimary,
-    primaryContainer = ZacBlue.copy(alpha = 0.22f),
-    onPrimaryContainer = ZacCyan,
-    secondary = ZacViolet,
-    onSecondary = ZacTextPrimary,
-    secondaryContainer = ZacViolet.copy(alpha = 0.22f),
+    primary = ZacLime,
+    onPrimary = ZacDarkOnAccent,
+    primaryContainer = ZacLimeDeep,
+    onPrimaryContainer = ZacLime,
+    secondary = ZacWhitePill,
+    onSecondary = ZacDarkOnAccent,
+    secondaryContainer = ZacSurfaceElevated,
     onSecondaryContainer = ZacTextPrimary,
     tertiary = ZacEmerald,
-    onTertiary = ZacBgPrimary,
-    tertiaryContainer = ZacEmerald.copy(alpha = 0.18f),
+    onTertiary = ZacDarkOnAccent,
+    tertiaryContainer = ZacLimeDeep,
     onTertiaryContainer = ZacEmerald,
     background = ZacBgPrimary,
     onBackground = ZacTextPrimary,
@@ -33,10 +33,10 @@ private val ZacDarkColorScheme = darkColorScheme(
 )
 
 val ZacShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 @Composable

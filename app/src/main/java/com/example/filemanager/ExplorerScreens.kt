@@ -27,34 +27,37 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
-import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.CheckBox
-import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.RestoreFromTrash
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,14 +72,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.common.ZacAppIconVisual
+import com.example.common.ZacCapsuleChip
+import com.example.common.ZacCircleIconButton
+import com.example.common.ZacLimeBarMetric
+import com.example.common.ZacMiniAppGlyph
 import com.example.common.ZacPanelCard
 import com.example.common.ZacScreenHeader
 import com.example.common.ZacStatusBadge
@@ -86,13 +95,17 @@ import com.example.monitoring.SystemTelemetry
 import com.example.security.CryptoEngine
 import com.example.ui.theme.ZacAmber
 import com.example.ui.theme.ZacBgPrimary
+import com.example.ui.theme.ZacBlue
 import com.example.ui.theme.ZacBorder
 import com.example.ui.theme.ZacCrimson
-import com.example.ui.theme.ZacCyan
-import com.example.ui.theme.ZacEmerald
+import com.example.ui.theme.ZacDarkOnAccent
+import com.example.ui.theme.ZacLime
 import com.example.ui.theme.ZacSurface
+import com.example.ui.theme.ZacSurfaceElevated
+import com.example.ui.theme.ZacTextPrimary
 import com.example.ui.theme.ZacTextSecondary
 import com.example.ui.theme.ZacViolet
+import com.example.ui.theme.ZacWhitePill
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -108,8 +121,8 @@ fun ExplorerScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val roots = remember { FileManagerEngine.getStandardRoots(context) }
+    val telemetry = remember { SystemTelemetry.collect(context) }
 
     val startDir = remember(initialPath) {
         if (initialPath.isNotBlank() && File(initialPath).exists()) File(initialPath)
@@ -123,7 +136,7 @@ fun ExplorerScreen(
     var gridMode by remember { mutableStateOf(false) }
     var refreshTrigger by remember { mutableIntStateOf(0) }
     var selectedPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var clipboardSource by remember { mutableStateOf<Pair<List<File>, Boolean>?>(null) } // files, isMove
+    var clipboardSource by remember { mutableStateOf<Pair<List<File>, Boolean>?>(null) }
     var statusBanner by remember { mutableStateOf("") }
     var showNewFolderDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
@@ -157,132 +170,212 @@ fun ExplorerScreen(
             .background(ZacBgPrimary)
             .safeDrawingPadding()
     ) {
+        // Header matching Image 3 (Study Library top bar with Search, New Folder, Grid, Import White Pill)
         ZacScreenHeader(
-            title = if (dualPane) "Dual-Pane Explorer" else "ZacOS Explorer",
-            subtitle = currentDir.absolutePath,
+            title = if (dualPane) "Dual-Pane Files" else "File Library",
+            subtitle = "Explorer / ${currentDir.name}",
             onBack = onBack
         ) {
-            IconButton(onClick = { onOpenSearch("") }) {
-                Icon(Icons.Default.Search, contentDescription = "Search Files", tint = ZacCyan)
-            }
-            IconButton(onClick = { gridMode = !gridMode }) {
-                Icon(if (gridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView, contentDescription = "Toggle View", tint = ZacCyan)
-            }
-            OutlinedButton(onClick = { dualPane = !dualPane }) {
-                Text(if (dualPane) "Single" else "Dual")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                ZacCircleIconButton(Icons.Rounded.Search, "Search Files", { onOpenSearch("") }, size = 38.dp, iconSize = 18.dp)
+                ZacCircleIconButton(Icons.Rounded.CreateNewFolder, "New Folder", { showNewFolderDialog = true }, size = 38.dp, iconSize = 18.dp)
+                ZacCircleIconButton(
+                    icon = if (gridMode) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+                    contentDescription = "Toggle View",
+                    onClick = { gridMode = !gridMode },
+                    size = 38.dp,
+                    iconSize = 18.dp
+                )
+                Surface(
+                    color = ZacWhitePill,
+                    shape = CircleShape,
+                    modifier = Modifier.clickable { safImportLauncher.launch(arrayOf("*/*")) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(Icons.Rounded.UploadFile, contentDescription = null, tint = ZacDarkOnAccent, modifier = Modifier.size(16.dp))
+                        Text("Import", style = MaterialTheme.typography.labelLarge, color = ZacDarkOnAccent, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
 
-        // Quick Locations & Bookmarks Strip
+        // Library / Storage Overview Card (matching Image 3 Study Overview + Screenshot_20261214-105531 Storage bar)
+        val totalStorage = telemetry.totalStorageGb.coerceAtLeast(0.1f)
+        val usedStorage = (totalStorage - telemetry.freeStorageGb).coerceAtLeast(0f)
+        val usedFraction = (usedStorage / totalStorage).coerceIn(0.08f, 1f)
+        val folderCount = items.count { it.isDirectory }
+        val fileCount = items.size - folderCount
+
+        ZacPanelCard(
+            cornerRadius = 20.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Directory Overview", style = MaterialTheme.typography.titleMedium, color = ZacTextPrimary)
+                    Text(
+                        "${currentDir.absolutePath}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ZacTextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(ZacLime)
+                        .padding(horizontal = 11.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        "$fileCount Files • $folderCount Dirs",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ZacDarkOnAccent,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            ZacLimeBarMetric(
+                label = "Storage Used",
+                valueLabel = "${(usedFraction * 100).toInt()}% • ${String.format("%.1f GB", telemetry.freeStorageGb)} free",
+                fraction = usedFraction
+            )
+        }
+
+        // Folder Roots & SAF Chips
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(roots) { (label, dir) ->
-                FilterChip(
+                ZacCapsuleChip(
+                    label = label,
                     selected = currentDir.absolutePath == dir.absolutePath,
                     onClick = {
                         tabs[activeTab] = dir
                         selectedPaths = emptySet()
-                    },
-                    label = { Text(label) }
+                    }
                 )
             }
             item {
-                FilterChip(
-                    selected = false,
-                    onClick = { safImportLauncher.launch(arrayOf("*/*")) },
-                    label = { Text("+ Import SAF") }
+                ZacCapsuleChip(
+                    label = if (dualPane) "Single Pane" else "Dual Pane",
+                    selected = dualPane,
+                    selectedBg = ZacLime,
+                    selectedText = ZacDarkOnAccent,
+                    onClick = { dualPane = !dualPane }
                 )
             }
             item {
-                FilterChip(
+                ZacCapsuleChip(
+                    label = "+ Pick Folder",
                     selected = false,
-                    onClick = { safTreeLauncher.launch(null) },
-                    label = { Text("+ Pick Folder") }
+                    onClick = { safTreeLauncher.launch(null) }
                 )
             }
         }
 
         // Tab Bar
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             items(tabs.size) { idx ->
                 val tabDir = tabs[idx]
-                FilterChip(
+                ZacCapsuleChip(
+                    label = "Tab ${idx + 1}: ${tabDir.name}",
                     selected = idx == activeTab,
-                    onClick = { activeTab = idx },
-                    label = { Text("Tab ${idx + 1}: ${tabDir.name}") }
+                    onClick = { activeTab = idx }
                 )
             }
             item {
-                IconButton(onClick = {
-                    tabs.add(ZacOsDirectories.documentsDir(context))
-                    activeTab = tabs.lastIndex
-                }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Add, contentDescription = "New Tab", tint = ZacCyan)
-                }
+                ZacCircleIconButton(
+                    icon = Icons.Rounded.Add,
+                    contentDescription = "New Tab",
+                    onClick = {
+                        tabs.add(ZacOsDirectories.documentsDir(context))
+                        activeTab = tabs.lastIndex
+                    },
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    tint = ZacLime
+                )
             }
         }
 
-        // Action Bar (New Folder, Paste, Batch Zip, Move, Copy, Delete)
+        // Action Bar (Up, Batch Copy/Move/Zip/Delete, Paste)
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (currentDir.parentFile != null && currentDir.absolutePath != ZacOsDirectories.rootDir(context).absolutePath) {
-                OutlinedButton(onClick = {
-                    currentDir.parentFile?.let { tabs[activeTab] = it }
-                    selectedPaths = emptySet()
-                }) { Text("Up") }
-            }
-            IconButton(onClick = { showNewFolderDialog = true }) {
-                Icon(Icons.Default.CreateNewFolder, contentDescription = "New Folder", tint = ZacCyan)
+                ZacCapsuleChip(
+                    label = "↑ Up",
+                    selected = false,
+                    onClick = {
+                        currentDir.parentFile?.let { tabs[activeTab] = it }
+                        selectedPaths = emptySet()
+                    }
+                )
             }
             if (selectedPaths.isNotEmpty()) {
                 val chosen = items.filter { it.path in selectedPaths }.map { it.file }
-                IconButton(onClick = {
+                ZacCircleIconButton(Icons.Rounded.ContentCopy, "Copy", {
                     clipboardSource = chosen to false
                     statusBanner = "${chosen.size} item(s) copied"
-                }) { Icon(Icons.Default.ContentCopy, contentDescription = "Copy", tint = ZacCyan) }
-                IconButton(onClick = {
+                }, size = 34.dp, iconSize = 16.dp, tint = ZacLime)
+                ZacCircleIconButton(Icons.AutoMirrored.Rounded.DriveFileMove, "Move", {
                     clipboardSource = chosen to true
                     statusBanner = "${chosen.size} item(s) ready to move"
-                }) { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = "Move", tint = ZacAmber) }
-                IconButton(onClick = {
+                }, size = 34.dp, iconSize = 16.dp, tint = ZacAmber)
+                ZacCircleIconButton(Icons.Rounded.Archive, "Create ZIP", {
                     val zipOut = File(currentDir, "archive_${System.currentTimeMillis() % 10000}.zip")
                     FileManagerEngine.createZip(chosen, zipOut)
                     selectedPaths = emptySet()
                     statusBanner = "Created ${zipOut.name}"
                     refreshTrigger++
-                }) { Icon(Icons.Default.Archive, contentDescription = "Create ZIP", tint = ZacViolet) }
-                IconButton(onClick = {
+                }, size = 34.dp, iconSize = 16.dp, tint = ZacViolet)
+                ZacCircleIconButton(Icons.Rounded.Delete, "Trash", {
                     chosen.forEach { FileManagerEngine.moveToTrash(context, it) }
                     selectedPaths = emptySet()
                     statusBanner = "Moved ${chosen.size} item(s) to Trash"
                     refreshTrigger++
-                }) { Icon(Icons.Default.Delete, contentDescription = "Trash", tint = ZacCrimson) }
+                }, size = 34.dp, iconSize = 16.dp, tint = ZacCrimson)
             }
             clipboardSource?.let { (files, isMove) ->
-                Button(onClick = {
-                    files.forEach { src ->
-                        if (isMove) FileManagerEngine.moveFileOrDir(src, currentDir)
-                        else FileManagerEngine.copyFileOrDir(src, currentDir)
-                    }
-                    clipboardSource = null
-                    statusBanner = "Completed ${if (isMove) "move" else "copy"}"
-                    refreshTrigger++
-                }) { Text("Paste (${files.size})") }
+                Button(
+                    onClick = {
+                        files.forEach { src ->
+                            if (isMove) FileManagerEngine.moveFileOrDir(src, currentDir)
+                            else FileManagerEngine.copyFileOrDir(src, currentDir)
+                        }
+                        clipboardSource = null
+                        statusBanner = "Completed ${if (isMove) "move" else "copy"}"
+                        refreshTrigger++
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ZacLime, contentColor = ZacDarkOnAccent),
+                    shape = CircleShape
+                ) { Text("Paste (${files.size})", fontWeight = FontWeight.Bold) }
             }
             if (statusBanner.isNotBlank()) {
-                Text(statusBanner, style = MaterialTheme.typography.labelSmall, color = ZacEmerald, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(statusBanner, style = MaterialTheme.typography.labelSmall, color = ZacLime, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
 
-        Row(modifier = Modifier.weight(1f).fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(modifier = Modifier.weight(1f).fillMaxSize()) {
                 ExplorerPaneList(
                     items = items,
@@ -331,13 +424,13 @@ fun ExplorerScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(ZacSurface.copy(alpha = 0.6f))
-                        .border(1.dp, ZacCyan.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
-                        .padding(6.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(ZacSurface.copy(alpha = 0.72f))
+                        .border(1.dp, ZacLime.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                        .padding(8.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("Pane 2: ${secondaryDir.name}", style = MaterialTheme.typography.labelLarge, color = ZacCyan)
+                        Text("Pane 2: ${secondaryDir.name}", style = MaterialTheme.typography.labelLarge, color = ZacLime)
                         if (secondaryDir.parentFile != null) {
                             TextButton(onClick = { secondaryDir.parentFile?.let { secondaryDir = it } }) { Text("Up") }
                         }
@@ -438,56 +531,66 @@ private fun ExplorerPaneList(
     }
     if (gridMode) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(110.dp),
+            columns = GridCells.Adaptive(116.dp),
             contentPadding = PaddingValues(6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(items, key = { it.path }) { item ->
-                ZacPanelCard(onClick = { onOpenItem(item) }) {
-                    Icon(
-                        imageVector = if (item.isDirectory) Icons.Default.Folder else Icons.Default.Description,
-                        contentDescription = null,
-                        tint = if (item.isDirectory) ZacAmber else ZacCyan,
-                        modifier = Modifier.size(28.dp)
+                ZacPanelCard(cornerRadius = 18.dp, onClick = { onOpenItem(item) }) {
+                    ZacMiniAppGlyph(
+                        icon = if (item.isDirectory) Icons.Rounded.Folder else Icons.Rounded.Description,
+                        visual = if (item.isDirectory) {
+                            ZacAppIconVisual(Color(0xFFFFC83B), Color(0xFFCC7D00), ZacDarkOnAccent)
+                        } else {
+                            ZacAppIconVisual(Color(0xFF3DA9FF), Color(0xFF165CE6))
+                        },
+                        tileSize = 38.dp,
+                        glyphSize = 20.dp
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text(item.name, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
     } else {
-        LazyColumn(contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(items, key = { it.path }) { item ->
                 val selected = item.path in selectedPaths
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) ZacCyan.copy(alpha = 0.14f) else ZacSurface)
-                        .border(1.dp, if (selected) ZacCyan else ZacBorder, RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (selected) ZacLime.copy(alpha = 0.12f) else ZacSurface)
+                        .border(1.dp, if (selected) ZacLime else ZacBorder, RoundedCornerShape(18.dp))
                         .clickable { onOpenItem(item) }
-                        .padding(10.dp),
+                        .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = { onToggleSelect(item.path) }, modifier = Modifier.size(28.dp)) {
                         Icon(
-                            imageVector = if (selected) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
+                            imageVector = if (selected) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
                             contentDescription = "Select",
-                            tint = if (selected) ZacCyan else ZacTextSecondary,
+                            tint = if (selected) ZacLime else ZacTextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                     Spacer(Modifier.width(6.dp))
-                    Icon(
-                        imageVector = if (item.isDirectory) Icons.Default.Folder else Icons.Default.Description,
-                        contentDescription = null,
-                        tint = if (item.isDirectory) ZacAmber else ZacCyan,
-                        modifier = Modifier.size(22.dp)
+                    ZacMiniAppGlyph(
+                        icon = if (item.isDirectory) Icons.Rounded.Folder else Icons.Rounded.Description,
+                        visual = when {
+                            item.isDirectory -> ZacAppIconVisual(Color(0xFFFFC83B), Color(0xFFCC7D00), ZacDarkOnAccent)
+                            item.extension == "zip" -> ZacAppIconVisual(Color(0xFF9B5CFF), Color(0xFF602EE0))
+                            item.extension == "pdf" -> ZacAppIconVisual(Color(0xFFFF5E62), Color(0xFFC72137))
+                            else -> ZacAppIconVisual(Color(0xFF3DA9FF), Color(0xFF165CE6))
+                        },
+                        tileSize = 40.dp,
+                        glyphSize = 20.dp
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(item.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             if (item.isDirectory) "Folder" else "${SystemTelemetry.formatBytes(item.sizeBytes)} • ${item.extension.uppercase()}",
                             style = MaterialTheme.typography.labelSmall,
@@ -495,23 +598,19 @@ private fun ExplorerPaneList(
                         )
                     }
                     if (isTrash) {
-                        IconButton(onClick = { onRestoreTrash(item.file) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Default.RestoreFromTrash, contentDescription = "Restore", tint = ZacEmerald, modifier = Modifier.size(18.dp))
-                        }
+                        ZacCircleIconButton(Icons.Rounded.RestoreFromTrash, "Restore", { onRestoreTrash(item.file) }, size = 32.dp, iconSize = 16.dp, tint = ZacLime)
                     } else if (!item.isDirectory) {
                         if (item.extension == "zip") {
-                            TextButton(onClick = { onExtractZip(item.file) }) { Text("Unzip") }
+                            ZacCapsuleChip(label = "Unzip", selected = true, selectedBg = ZacLime, selectedText = ZacDarkOnAccent, onClick = { onExtractZip(item.file) })
+                            Spacer(Modifier.width(4.dp))
                         }
                         if (onTransferOtherPane != null) {
-                            TextButton(onClick = { onTransferOtherPane(item.file) }) { Text("Send→") }
+                            TextButton(onClick = { onTransferOtherPane(item.file) }) { Text("Send→", color = ZacLime) }
                         }
-                        IconButton(onClick = { onEncryptVault(item.file) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Default.Lock, contentDescription = "Encrypt to Vault", tint = ZacAmber, modifier = Modifier.size(16.dp))
-                        }
+                        ZacCircleIconButton(Icons.Rounded.Lock, "Encrypt to Vault", { onEncryptVault(item.file) }, size = 32.dp, iconSize = 15.dp, tint = ZacAmber)
                     }
-                    TextButton(onClick = { onRename(item.file) }, contentPadding = PaddingValues(4.dp)) {
-                        Text("Ren", style = MaterialTheme.typography.labelSmall)
-                    }
+                    Spacer(Modifier.width(4.dp))
+                    ZacCircleIconButton(Icons.Rounded.MoreVert, "Rename", { onRename(item.file) }, size = 32.dp, iconSize = 16.dp)
                 }
             }
         }
@@ -544,31 +643,33 @@ fun SearchResultsScreen(
             .background(ZacBgPrimary)
             .safeDrawingPadding()
     ) {
-        ZacScreenHeader("Explorer Search & Filters", subtitle = "${results.size} matches", onBack = onBack)
+        ZacScreenHeader("Explorer Search", subtitle = "Search / ${results.size} matches", onBack = onBack)
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
             label = { Text("Search filename, extension, or path") },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = ZacTextSecondary) },
             singleLine = true,
+            shape = CircleShape,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
         )
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(filters) { f ->
-                FilterChip(selected = activeFilter == f, onClick = { activeFilter = f }, label = { Text(f) })
+                ZacCapsuleChip(label = f, selected = activeFilter == f, onClick = { activeFilter = f })
             }
         }
         val scope = rememberCoroutineScope()
         Row(modifier = Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = searchContent, onClick = { searchContent = !searchContent }, label = { Text("Text Content Search") })
-            OutlinedButton(onClick = {
+            ZacCapsuleChip(label = "Text Content Search", selected = searchContent, selectedBg = ZacLime, selectedText = ZacDarkOnAccent, onClick = { searchContent = !searchContent })
+            ZacCapsuleChip(label = "Duplicates (${duplicateGroups.size})", selected = false, onClick = {
                 scope.launch {
                     duplicateGroups = FileManagerEngine.findDuplicateCandidates(ZacOsDirectories.rootDir(context))
                 }
-            }) { Text("Scan Duplicates (${duplicateGroups.size})") }
+            })
         }
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(results, key = { it.path }) { item ->
-                ZacPanelCard(onClick = { if (!item.isDirectory) onOpenPreview(item.path) }) {
+                ZacPanelCard(cornerRadius = 18.dp, onClick = { if (!item.isDirectory) onOpenPreview(item.path) }) {
                     Text(item.name, style = MaterialTheme.typography.titleSmall)
                     Text(item.path, style = MaterialTheme.typography.labelSmall, color = ZacTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -620,15 +721,13 @@ fun FilePreviewScreen(
     ) {
         ZacScreenHeader(
             title = file.name,
-            subtitle = if (file.exists()) SystemTelemetry.formatBytes(file.length()) else "File missing",
+            subtitle = if (file.exists()) "Preview / ${SystemTelemetry.formatBytes(file.length())}" else "File missing",
             onBack = onBack
         ) {
             if (file.exists()) {
-                IconButton(onClick = { FileManagerEngine.shareFile(context, file) }) {
-                    Icon(Icons.Default.Share, contentDescription = "Share", tint = ZacCyan)
-                }
-                IconButton(onClick = { onEncryptToVault(file) }) {
-                    Icon(Icons.Default.Lock, contentDescription = "Vault", tint = ZacAmber)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ZacCircleIconButton(Icons.Rounded.Share, "Share", { FileManagerEngine.shareFile(context, file) }, size = 38.dp, iconSize = 18.dp, tint = ZacLime)
+                    ZacCircleIconButton(Icons.Rounded.Lock, "Vault", { onEncryptToVault(file) }, size = 38.dp, iconSize = 18.dp, tint = ZacAmber)
                 }
             }
         }
@@ -642,19 +741,19 @@ fun FilePreviewScreen(
                     model = file,
                     contentDescription = file.name,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(14.dp))
+                    modifier = Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(16.dp))
                 )
-                Button(onClick = { onOpenInImageEditor(file.absolutePath) }, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { onOpenInImageEditor(file.absolutePath) }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
                     Text("Open in Screenshot & Image Editor")
                 }
             } else if (ext == "pdf") {
                 val (bmp, pages) = remember(filePath) { FileManagerEngine.renderPdfFirstPage(file) }
-                Text("PDF Document ($pages page(s))", style = MaterialTheme.typography.titleSmall, color = ZacCyan)
+                Text("PDF Document ($pages page(s))", style = MaterialTheme.typography.titleSmall, color = ZacLime)
                 bmp?.let {
                     Image(
                         bitmap = it.asImageBitmap(),
                         contentDescription = "PDF Page 1",
-                        modifier = Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(12.dp))
+                        modifier = Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(14.dp))
                     )
                 }
             } else if (editableText.isNotEmpty() || ext in setOf("txt", "md", "kt", "sh", "json")) {
@@ -671,9 +770,10 @@ fun FilePreviewScreen(
                             "Saved ${file.length()} bytes"
                         }.getOrElse { "Cannot write file: ${it.message}" }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ZacCyan, contentColor = ZacBgPrimary)
-                ) { Text("Save File Edits") }
-                if (saveNote.isNotBlank()) Text(saveNote, color = ZacEmerald)
+                    colors = ButtonDefaults.buttonColors(containerColor = ZacLime, contentColor = ZacDarkOnAccent),
+                    shape = CircleShape
+                ) { Text("Save File Edits", fontWeight = FontWeight.Bold) }
+                if (saveNote.isNotBlank()) Text(saveNote, color = ZacLime)
             }
 
             if (extraInfo.isNotBlank()) {
@@ -685,7 +785,7 @@ fun FilePreviewScreen(
             }
 
             ZacPanelCard {
-                Text("Checksums & Path", style = MaterialTheme.typography.titleSmall, color = ZacCyan)
+                Text("Checksums & Path", style = MaterialTheme.typography.titleSmall, color = ZacLime)
                 Spacer(Modifier.height(6.dp))
                 Text("Path: ${file.absolutePath}", style = MaterialTheme.typography.labelSmall, color = ZacTextSecondary)
                 Text("SHA-256: $sha256", style = MaterialTheme.typography.labelSmall, color = ZacTextSecondary)

@@ -18,14 +18,25 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Gesture
+import androidx.compose.material.icons.rounded.Healing
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Window
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +44,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,13 +54,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.authentication.AuthSessionState
+import com.example.common.ZacCapsuleChip
+import com.example.common.ZacCircleIconButton
 import com.example.common.ZacOsRoute
 import com.example.common.ZacPanelCard
 import com.example.common.ZacScreenHeader
+import com.example.common.ZacSettingIconRow
 import com.example.common.ZacStatusBadge
 import com.example.database.ZacOsBackupManager
 import com.example.database.ZacOsDirectories
@@ -61,8 +75,10 @@ import com.example.security.ByokSecretsSnapshot
 import com.example.ui.theme.ZacAmber
 import com.example.ui.theme.ZacBgPrimary
 import com.example.ui.theme.ZacCrimson
-import com.example.ui.theme.ZacCyan
-import com.example.ui.theme.ZacEmerald
+import com.example.ui.theme.ZacDarkOnAccent
+import com.example.ui.theme.ZacLime
+import com.example.ui.theme.ZacLimeBorder
+import com.example.ui.theme.ZacTextPrimary
 import com.example.ui.theme.ZacTextSecondary
 import com.example.ui.theme.ZacViolet
 import kotlinx.coroutines.launch
@@ -99,29 +115,115 @@ fun SettingsScreen(
             .background(ZacBgPrimary)
             .safeDrawingPadding()
     ) {
-        ZacScreenHeader("ZacOS Settings", subtitle = "${settings.googleEmail} (${settings.authMode})", onBack = onBack)
+        ZacScreenHeader(
+            title = "Launcher Settings",
+            subtitle = "Settings / ${settings.googleEmail} (${settings.authMode})",
+            onBack = onBack
+        )
 
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Panel 05: Multi-Window, Gestures & Biometric Setting Rows
             item {
-                ZacPanelCard(borderColor = ZacCyan.copy(alpha = 0.55f)) {
+                ZacSettingIconRow(
+                    icon = Icons.Rounded.Home,
+                    title = "Default Home Launcher",
+                    subtitle = "Set ZacOS as Android Home replacement",
+                    iconTint = ZacLime,
+                    onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } },
+                    trailing = {
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ZacTextSecondary)
+                    }
+                )
+            }
+
+            item {
+                ZacSettingIconRow(
+                    icon = Icons.Rounded.Window,
+                    title = "Edge Workspace Sidebar",
+                    subtitle = "Swipe from left edge for workspace drawer",
+                    iconTint = ZacLime,
+                    trailing = {
+                        Switch(checked = settings.gestureEdgeLeftSidebar, onCheckedChange = { onTogglePref("g_left", it) })
+                    }
+                )
+            }
+
+            item {
+                ZacSettingIconRow(
+                    icon = Icons.Rounded.Layers,
+                    title = "Edge Window Switcher",
+                    subtitle = "Swipe from right edge for active tabs",
+                    iconTint = ZacLime,
+                    trailing = {
+                        Switch(checked = settings.gestureEdgeRightWindows, onCheckedChange = { onTogglePref("g_right", it) })
+                    }
+                )
+            }
+
+            item {
+                ZacSettingIconRow(
+                    icon = Icons.Rounded.Fingerprint,
+                    title = "Biometric Unlock Enabled",
+                    subtitle = "Use device biometrics for ZacOS unlock",
+                    iconTint = ZacLime,
+                    trailing = {
+                        Switch(checked = settings.biometricEnabled, onCheckedChange = { onTogglePref("biometric", it) })
+                    }
+                )
+            }
+
+            // Personalization & Window Density Card (Panel 05)
+            item {
+                ZacPanelCard {
+                    Text("Appearance & Multi-Window Density", style = MaterialTheme.typography.titleSmall, color = ZacLime)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Icon Shape", style = MaterialTheme.typography.bodySmall, color = ZacTextSecondary)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("neon_squircle" to "Squircle", "circle" to "Circle", "sharp_frame" to "Frame").forEach { (id, label) ->
+                            ZacCapsuleChip(label = label, selected = settings.iconStyle == id, onClick = { onUpdateString("icon_style", id) })
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("Wallpaper Accent", style = MaterialTheme.typography.bodySmall, color = ZacTextSecondary)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("matrix_emerald" to "Lime", "nebula_cyan" to "Obsidian", "violet_pulse" to "Violet").forEach { (wp, label) ->
+                            ZacCapsuleChip(label = label, selected = settings.wallpaperStyle == wp, onClick = { onUpdateString("wallpaper", wp) })
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("Max Active Floating Windows: ${settings.maxActiveWindows}", style = MaterialTheme.typography.bodySmall, color = ZacTextSecondary)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(2, 3, 4, 6).forEach { count ->
+                            ZacCapsuleChip(label = "$count", selected = settings.maxActiveWindows == count, onClick = { onUpdateInt("max_windows", count) })
+                        }
+                    }
+                }
+            }
+
+            // BYOK Secret & OAuth Setup Card (preserving all testTags and functionality)
+            item {
+                ZacPanelCard(borderColor = ZacLimeBorder) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Key, contentDescription = null, tint = ZacCyan)
+                            Icon(Icons.Rounded.Key, contentDescription = null, tint = ZacLime)
                             Spacer(Modifier.width(8.dp))
-                            Text("BYOK Secret & Key Setup", style = MaterialTheme.typography.titleSmall, color = ZacCyan)
+                            Text("BYOK Secret & Key Setup", style = MaterialTheme.typography.titleSmall, color = ZacLime)
                         }
                         ZacStatusBadge(
                             if (byokSecrets.primaryByokSecret.isNotBlank()) "SAVED" else "SETUP",
-                            if (byokSecrets.primaryByokSecret.isNotBlank()) ZacEmerald else ZacAmber
+                            if (byokSecrets.primaryByokSecret.isNotBlank()) ZacLime else ZacAmber
                         )
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Save your own API keys, secrets, and Google OAuth Client ID permanently in Android Keystore (AES-256-GCM) right here—persists across restarts and logouts.",
+                        "Save your own API keys, secrets, and Google OAuth Client ID permanently in Android Keystore (AES-256-GCM)—persists across restarts.",
                         style = MaterialTheme.typography.bodySmall,
                         color = ZacTextSecondary
                     )
@@ -129,17 +231,17 @@ fun SettingsScreen(
                     Text(
                         "Primary Secret (${byokSecrets.primaryByokLabel}): ${ByokSecretStore.maskSecret(byokSecrets.primaryByokSecret)}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (byokSecrets.primaryByokSecret.isNotBlank()) ZacEmerald else ZacTextSecondary
+                        color = if (byokSecrets.primaryByokSecret.isNotBlank()) ZacLime else ZacTextSecondary
                     )
                     Text(
                         "Google OAuth Client ID: ${ByokSecretStore.maskSecret(byokSecrets.googleWebClientId)}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (byokSecrets.googleWebClientId.isNotBlank()) ZacEmerald else ZacTextSecondary
+                        color = if (byokSecrets.googleWebClientId.isNotBlank()) ZacLime else ZacTextSecondary
                     )
                     Text(
                         "Google Web Client Secret: ${ByokSecretStore.maskSecret(byokSecrets.googleWebClientSecret)}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (byokSecrets.googleWebClientSecret.isNotBlank()) ZacEmerald else ZacTextSecondary
+                        color = if (byokSecrets.googleWebClientSecret.isNotBlank()) ZacLime else ZacTextSecondary
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
@@ -160,9 +262,9 @@ fun SettingsScreen(
                         trailingIcon = {
                             IconButton(onClick = { showPrimarySecret = !showPrimarySecret }) {
                                 Icon(
-                                    if (showPrimarySecret) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    if (showPrimarySecret) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                     contentDescription = "Toggle Secret Visibility",
-                                    tint = ZacCyan
+                                    tint = ZacLime
                                 )
                             }
                         },
@@ -177,11 +279,13 @@ fun SettingsScreen(
                                     byokFeedback = "OK: BYOK secret saved permanently in Keystore vault." to true
                                 }
                                 .onFailure { err ->
-                                    byokFeedback = (err.message ?: "Secret value is mandatory.") to false
+                                    byokFeedback = (err.message ?: "Secret value is required.") to false
                                 }
                         },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = ZacLime, contentColor = ZacDarkOnAccent),
                         modifier = Modifier.fillMaxWidth().testTag("settings_byok_ok_button")
-                    ) { Text("OK — Save BYOK Secret Permanently") }
+                    ) { Text("OK — Save BYOK Secret Permanently", fontWeight = FontWeight.Bold) }
 
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
@@ -203,7 +307,7 @@ fun SettingsScreen(
                         trailingIcon = {
                             IconButton(onClick = { showOauthSecret = !showOauthSecret }) {
                                 Icon(
-                                    if (showOauthSecret) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    if (showOauthSecret) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                     contentDescription = "Toggle OAuth Secret Visibility",
                                     tint = ZacViolet
                                 )
@@ -211,7 +315,7 @@ fun SettingsScreen(
                         },
                         modifier = Modifier.fillMaxWidth().testTag("settings_oauth_secret_input")
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(
                             onClick = {
@@ -225,11 +329,13 @@ fun SettingsScreen(
                                         byokFeedback = (err.message ?: "Enter a Google Client ID or Secret.") to false
                                     }
                             },
+                            shape = CircleShape,
                             modifier = Modifier.weight(1f).testTag("settings_oauth_ok_button")
                         ) { Text("OK — Save Google Keys") }
 
                         OutlinedButton(
                             onClick = { onNavigate(ZacOsRoute.ByokSecrets) },
+                            shape = CircleShape,
                             modifier = Modifier.weight(1f).testTag("settings_open_byok_manager")
                         ) { Text("All Keys (${byokSecrets.customSecrets.size})") }
                     }
@@ -238,12 +344,14 @@ fun SettingsScreen(
                         Button(
                             onClick = onLinkGoogleNow,
                             enabled = !authSession.isLoading,
+                            shape = CircleShape,
                             modifier = Modifier.fillMaxWidth().testTag("settings_link_google_button")
                         ) { Text(if (authSession.isLoading) "Connecting Google..." else "Link / Sign In with Google Account Now") }
                     }
                     Spacer(Modifier.height(6.dp))
                     OutlinedButton(
                         onClick = onConfigurePattern,
+                        shape = CircleShape,
                         modifier = Modifier.fillMaxWidth().testTag("settings_configure_pattern_button")
                     ) {
                         Text(if (authSession.hasPatternConfigured) "Update Unlock Pattern" else "Set Unlock Pattern (Optional)")
@@ -251,11 +359,11 @@ fun SettingsScreen(
 
                     byokFeedback?.let { (msg, ok) ->
                         Spacer(Modifier.height(6.dp))
-                        Text(msg, style = MaterialTheme.typography.bodySmall, color = if (ok) ZacEmerald else ZacCrimson)
+                        Text(msg, style = MaterialTheme.typography.bodySmall, color = if (ok) ZacLime else ZacCrimson)
                     }
                     authSession.statusNote?.let { note ->
                         Spacer(Modifier.height(4.dp))
-                        Text(note, style = MaterialTheme.typography.bodySmall, color = ZacCyan)
+                        Text(note, style = MaterialTheme.typography.bodySmall, color = ZacLime)
                     }
                     authSession.errorMessage?.let { err ->
                         Spacer(Modifier.height(4.dp))
@@ -264,74 +372,48 @@ fun SettingsScreen(
                 }
             }
 
+            // Modules & Recovery Navigation Rows
             item {
-                ZacPanelCard {
-                    Text("Launcher & Personalization", style = MaterialTheme.typography.titleSmall, color = ZacCyan)
-                    Spacer(Modifier.height(6.dp))
-                    Button(
-                        onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Set ZacOS as Default Home Launcher") }
-                    Spacer(Modifier.height(8.dp))
-                    Text("Icon Shape Customization", style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("neon_squircle" to "Squircle", "circle" to "Circle", "sharp_frame" to "Frame").forEach { (id, label) ->
-                            FilterChip(selected = settings.iconStyle == id, onClick = { onUpdateString("icon_style", id) }, label = { Text(label) })
-                        }
-                    }
-                    Text("Wallpaper Preset", style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("nebula_cyan", "violet_pulse", "matrix_emerald").forEach { wp ->
-                            FilterChip(selected = settings.wallpaperStyle == wp, onClick = { onUpdateString("wallpaper", wp) }, label = { Text(wp.substringBefore("_")) })
-                        }
-                    }
-                }
+                ZacSettingIconRow(
+                    icon = Icons.Rounded.Videocam,
+                    title = "Capture Studio Settings",
+                    subtitle = "Screen recording resolution, FPS & gesture triggers",
+                    iconTint = ZacLime,
+                    onClick = { onNavigate(ZacOsRoute.CaptureSettings) },
+                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ZacTextSecondary) }
+                )
             }
-
             item {
-                ZacPanelCard {
-                    Text("Gestures & Multitasking", style = MaterialTheme.typography.titleSmall, color = ZacViolet)
-                    SettingSwitch("Upper-Left Edge: Workspace Sidebar", settings.gestureEdgeLeftSidebar) { onTogglePref("g_left", it) }
-                    SettingSwitch("Upper-Right Edge: Window Switcher", settings.gestureEdgeRightWindows) { onTogglePref("g_right", it) }
-                    SettingSwitch("Biometric Unlock Enabled", settings.biometricEnabled) { onTogglePref("biometric", it) }
-                    Spacer(Modifier.height(6.dp))
-                    Text("Max Active Floating Windows: ${settings.maxActiveWindows}", style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(2, 3, 4, 6).forEach { count ->
-                            FilterChip(selected = settings.maxActiveWindows == count, onClick = { onUpdateInt("max_windows", count) }, label = { Text("$count") })
-                        }
-                    }
-                }
+                ZacSettingIconRow(
+                    icon = Icons.Rounded.Backup,
+                    title = "Encrypted Backup & Restore",
+                    subtitle = "PBKDF2 + AES-256-GCM workspace snapshots",
+                    iconTint = ZacLime,
+                    onClick = { onNavigate(ZacOsRoute.BackupRestore) },
+                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ZacTextSecondary) }
+                )
             }
-
             item {
-                ZacPanelCard {
-                    Text("Modules & Recovery", style = MaterialTheme.typography.titleSmall, color = ZacEmerald)
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedButton(onClick = { onNavigate(ZacOsRoute.CaptureSettings) }, modifier = Modifier.fillMaxWidth()) { Text("Capture Studio Settings") }
-                    OutlinedButton(onClick = { onNavigate(ZacOsRoute.BackupRestore) }, modifier = Modifier.fillMaxWidth()) { Text("Encrypted Backup & Restore") }
-                    OutlinedButton(onClick = { onNavigate(ZacOsRoute.ErrorRecovery) }, modifier = Modifier.fillMaxWidth()) { Text("Error Recovery & Diagnostics") }
-                    Spacer(Modifier.height(6.dp))
-                    Button(
-                        onClick = onLogout,
-                        colors = ButtonDefaults.buttonColors(containerColor = ZacCrimson),
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Logout & Switch Account") }
-                }
+                ZacSettingIconRow(
+                    icon = Icons.Rounded.Healing,
+                    title = "Error Recovery & Diagnostics",
+                    subtitle = "Safe mode, session reset & layout restore",
+                    iconTint = ZacAmber,
+                    onClick = { onNavigate(ZacOsRoute.ErrorRecovery) },
+                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ZacTextSecondary) }
+                )
+            }
+            item {
+                ZacSettingIconRow(
+                    icon = Icons.AutoMirrored.Rounded.Logout,
+                    title = "Logout & Switch Account",
+                    subtitle = "Sign out of current profile (${settings.googleEmail})",
+                    iconTint = ZacCrimson,
+                    onClick = onLogout,
+                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ZacCrimson) }
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 
@@ -365,7 +447,7 @@ fun BackupRestoreScreen(
             .background(ZacBgPrimary)
             .safeDrawingPadding()
     ) {
-        ZacScreenHeader("Encrypted Backup & Restore", subtitle = "PBKDF2 + AES-256-GCM • Excludes secrets & keys", onBack = onBack)
+        ZacScreenHeader("Encrypted Backup & Restore", subtitle = "Backup / PBKDF2 + AES-256-GCM", onBack = onBack)
 
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
@@ -391,17 +473,19 @@ fun BackupRestoreScreen(
                                 }
                             },
                             enabled = passphrase.length >= 6,
+                            shape = CircleShape,
                             modifier = Modifier.weight(1f)
                         ) { Text("Create Backup") }
 
                         OutlinedButton(
                             onClick = { restorePicker.launch(arrayOf("*/*")) },
+                            shape = CircleShape,
                             modifier = Modifier.weight(1f)
                         ) { Text("Restore SAF") }
                     }
                     if (status.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(status, style = MaterialTheme.typography.bodySmall, color = ZacEmerald)
+                        Text(status, style = MaterialTheme.typography.bodySmall, color = ZacLime)
                     }
                 }
             }
@@ -413,7 +497,7 @@ fun BackupRestoreScreen(
                             Text(file.name, style = MaterialTheme.typography.titleSmall)
                             Text("${file.length()} bytes", style = MaterialTheme.typography.labelSmall, color = ZacTextSecondary)
                         }
-                        OutlinedButton(onClick = { FileManagerEngine.shareFile(context, file) }) { Text("Export") }
+                        ZacCapsuleChip(label = "Export", selected = true, onClick = { FileManagerEngine.shareFile(context, file) })
                     }
                 }
             }
@@ -441,9 +525,9 @@ fun ErrorRecoveryScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ZacScreenHeader("Error Recovery & Safe Mode", subtitle = "Session integrity & crash recovery", onBack = onBack)
+        ZacScreenHeader("Error Recovery & Safe Mode", subtitle = "Diagnostics / Session integrity", onBack = onBack)
 
-        ZacPanelCard(borderColor = if (unclean) ZacAmber else ZacEmerald) {
+        ZacPanelCard(borderColor = if (unclean) ZacAmber else ZacLime) {
             Text(if (unclean) "Unclean Shutdown Detected" else "Environment Healthy", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(crashMsg, style = MaterialTheme.typography.bodySmall, color = ZacTextSecondary)
@@ -454,6 +538,7 @@ fun ErrorRecoveryScreen(
                 onRestoreLastLayout()
                 status = "Restored last saved window layout."
             },
+            shape = CircleShape,
             modifier = Modifier.fillMaxWidth()
         ) { Text("Restore Last Saved Layout") }
 
@@ -462,6 +547,7 @@ fun ErrorRecoveryScreen(
                 onResetWindowPositions()
                 status = "Reset all internal window sessions."
             },
+            shape = CircleShape,
             modifier = Modifier.fillMaxWidth()
         ) { Text("Reset All Floating Window Sessions") }
 
@@ -472,10 +558,11 @@ fun ErrorRecoveryScreen(
                 crashMsg = "Diagnostics cleared."
                 status = "Cleared recovery flag."
             },
+            shape = CircleShape,
             modifier = Modifier.fillMaxWidth()
         ) { Text("Clear Recovery Flag") }
 
-        if (status.isNotBlank()) Text(status, color = ZacCyan)
+        if (status.isNotBlank()) Text(status, color = ZacLime)
     }
 }
 
@@ -515,27 +602,27 @@ fun ByokSecretsScreen(
     ) {
         ZacScreenHeader(
             title = "BYOK Secrets Manager",
-            subtitle = "Permanent Android Keystore AES-256-GCM Storage",
+            subtitle = "Keystore / Permanent AES-256-GCM Storage",
             onBack = onBack
         )
 
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             feedback?.let { (msg, ok) ->
                 item {
-                    ZacPanelCard(borderColor = if (ok) ZacEmerald else ZacCrimson) {
-                        Text(msg, style = MaterialTheme.typography.bodySmall, color = if (ok) ZacEmerald else ZacCrimson)
+                    ZacPanelCard(borderColor = if (ok) ZacLime else ZacCrimson) {
+                        Text(msg, style = MaterialTheme.typography.bodySmall, color = if (ok) ZacLime else ZacCrimson)
                     }
                 }
             }
 
             item {
-                ZacPanelCard(borderColor = ZacCyan.copy(alpha = 0.5f)) {
-                    Text("Primary BYOK Secret Key", style = MaterialTheme.typography.titleSmall, color = ZacCyan)
+                ZacPanelCard(borderColor = ZacLimeBorder) {
+                    Text("Primary BYOK Secret Key", style = MaterialTheme.typography.titleSmall, color = ZacLime)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Stored: ${if (showPrimary && snapshot.primaryByokSecret.isNotBlank()) snapshot.primaryByokSecret else ByokSecretStore.maskSecret(snapshot.primaryByokSecret)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (snapshot.primaryByokSecret.isNotBlank()) ZacEmerald else ZacTextSecondary
+                        color = if (snapshot.primaryByokSecret.isNotBlank()) ZacLime else ZacTextSecondary
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
@@ -554,7 +641,7 @@ fun ByokSecretsScreen(
                         visualTransformation = if (showPrimary) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
                             IconButton(onClick = { showPrimary = !showPrimary }) {
-                                Icon(if (showPrimary) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = "Reveal", tint = ZacCyan)
+                                Icon(if (showPrimary) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, contentDescription = "Reveal", tint = ZacLime)
                             }
                         },
                         modifier = Modifier.fillMaxWidth().testTag("byok_mgr_primary_input")
@@ -572,13 +659,14 @@ fun ByokSecretsScreen(
                                         feedback = (err.message ?: "Secret value is required.") to false
                                     }
                             },
+                            shape = CircleShape,
                             modifier = Modifier.weight(1f).testTag("byok_mgr_primary_ok")
                         ) { Text("OK — Save Permanently") }
                         if (snapshot.primaryByokSecret.isNotBlank()) {
                             OutlinedButton(onClick = {
                                 onClearPrimary()
                                 feedback = "Primary BYOK secret cleared." to true
-                            }) { Text("Clear") }
+                            }, shape = CircleShape) { Text("Clear") }
                         }
                     }
                 }
@@ -591,12 +679,12 @@ fun ByokSecretsScreen(
                     Text(
                         "Client ID: ${if (showOauth && snapshot.googleWebClientId.isNotBlank()) snapshot.googleWebClientId else ByokSecretStore.maskSecret(snapshot.googleWebClientId)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (snapshot.googleWebClientId.isNotBlank()) ZacEmerald else ZacTextSecondary
+                        color = if (snapshot.googleWebClientId.isNotBlank()) ZacLime else ZacTextSecondary
                     )
                     Text(
                         "Client Secret: ${if (showOauth && snapshot.googleWebClientSecret.isNotBlank()) snapshot.googleWebClientSecret else ByokSecretStore.maskSecret(snapshot.googleWebClientSecret)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (snapshot.googleWebClientSecret.isNotBlank()) ZacEmerald else ZacTextSecondary
+                        color = if (snapshot.googleWebClientSecret.isNotBlank()) ZacLime else ZacTextSecondary
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
@@ -607,7 +695,7 @@ fun ByokSecretsScreen(
                         visualTransformation = if (showOauth) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
                             IconButton(onClick = { showOauth = !showOauth }) {
-                                Icon(if (showOauth) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = "Reveal", tint = ZacViolet)
+                                Icon(if (showOauth) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, contentDescription = "Reveal", tint = ZacViolet)
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -635,6 +723,7 @@ fun ByokSecretsScreen(
                                         feedback = (err.message ?: "Enter Client ID or Client Secret.") to false
                                     }
                             },
+                            shape = CircleShape,
                             modifier = Modifier.weight(1f)
                         ) { Text("OK — Save Permanently") }
                         if (snapshot.googleWebClientId.isNotBlank() || snapshot.googleWebClientSecret.isNotBlank()) {
@@ -642,7 +731,7 @@ fun ByokSecretsScreen(
                                 onClearOAuth()
                                 onClearOAuthSecret()
                                 feedback = "Google OAuth credentials cleared." to true
-                            }) { Text("Clear") }
+                            }, shape = CircleShape) { Text("Clear") }
                         }
                     }
                 }
@@ -650,7 +739,7 @@ fun ByokSecretsScreen(
 
             item {
                 ZacPanelCard {
-                    Text("Add Custom BYOK Secret", style = MaterialTheme.typography.titleSmall, color = ZacEmerald)
+                    Text("Add Custom BYOK Secret", style = MaterialTheme.typography.titleSmall, color = ZacLime)
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = customName,
@@ -676,7 +765,7 @@ fun ByokSecretsScreen(
                         visualTransformation = if (showCustomInput) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
                             IconButton(onClick = { showCustomInput = !showCustomInput }) {
-                                Icon(if (showCustomInput) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = "Reveal", tint = ZacEmerald)
+                                Icon(if (showCustomInput) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, contentDescription = "Reveal", tint = ZacLime)
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -694,6 +783,7 @@ fun ByokSecretsScreen(
                                     feedback = (err.message ?: "Name and secret value are required.") to false
                                 }
                         },
+                        shape = CircleShape,
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("OK — Save Custom Secret Permanently") }
                 }
@@ -706,7 +796,7 @@ fun ByokSecretsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(entry.keyName, style = MaterialTheme.typography.titleSmall)
-                                ZacStatusBadge(entry.provider, ZacCyan)
+                                ZacStatusBadge(entry.provider, ZacLime)
                             }
                             Text(
                                 if (revealed) entry.secretValue else ByokSecretStore.maskSecret(entry.secretValue),
@@ -714,21 +804,29 @@ fun ByokSecretsScreen(
                                 color = ZacTextSecondary
                             )
                         }
-                        IconButton(onClick = {
-                            revealedIds = if (revealed) revealedIds - entry.id else revealedIds + entry.id
-                        }) {
-                            Icon(if (revealed) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = "Reveal Secret", tint = ZacCyan)
-                        }
-                        IconButton(onClick = {
-                            onDeleteCustom(entry.id)
-                            feedback = "Deleted ${entry.keyName}." to true
-                        }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete Secret", tint = ZacCrimson)
-                        }
+                        ZacCircleIconButton(
+                            icon = if (revealed) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = "Reveal Secret",
+                            onClick = { revealedIds = if (revealed) revealedIds - entry.id else revealedIds + entry.id },
+                            size = 34.dp,
+                            iconSize = 17.dp,
+                            tint = ZacLime
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        ZacCircleIconButton(
+                            icon = Icons.Rounded.Delete,
+                            contentDescription = "Delete Secret",
+                            onClick = {
+                                onDeleteCustom(entry.id)
+                                feedback = "Deleted ${entry.keyName}." to true
+                            },
+                            size = 34.dp,
+                            iconSize = 17.dp,
+                            tint = ZacCrimson
+                        )
                     }
                 }
             }
         }
     }
 }
-

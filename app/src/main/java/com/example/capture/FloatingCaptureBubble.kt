@@ -17,15 +17,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -84,13 +84,13 @@ fun FloatingCaptureBubble(
         if (captureState.isRecording) {
             Surface(
                 color = ZacBgSecondary.copy(alpha = 0.96f),
-                shape = RoundedCornerShape(24.dp),
+                shape = CircleShape,
                 modifier = Modifier
-                    .border(1.5.dp, ZacCrimson, RoundedCornerShape(24.dp))
+                    .border(1.5.dp, ZacCrimson, CircleShape)
                     .testTag("recording_floating_pill")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -102,14 +102,14 @@ fun FloatingCaptureBubble(
                         modifier = Modifier.size(30.dp)
                     ) {
                         Icon(
-                            imageVector = if (captureState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                            imageVector = if (captureState.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                             contentDescription = "Pause/Resume",
                             tint = ZacCyan,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                     IconButton(onClick = onStopRecording, modifier = Modifier.size(30.dp)) {
-                        Icon(Icons.Default.Stop, contentDescription = "Stop Recording", tint = ZacCrimson, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Stop, contentDescription = "Stop Recording", tint = ZacCrimson, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -118,30 +118,30 @@ fun FloatingCaptureBubble(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(ZacSurfaceElevated.copy(alpha = 0.92f))
-                    .border(1.5.dp, ZacCyan.copy(alpha = 0.75f), CircleShape)
+                    .background(ZacSurfaceElevated.copy(alpha = 0.94f))
+                    .border(1.5.dp, ZacCyan.copy(alpha = 0.85f), CircleShape)
                     .clickable { expanded = !expanded }
                     .testTag("floating_capture_bubble"),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.CameraAlt, contentDescription = "Capture Bubble", tint = ZacCyan, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.CameraAlt, contentDescription = "Capture Bubble", tint = ZacCyan, modifier = Modifier.size(22.dp))
             }
 
             AnimatedVisibility(visible = expanded) {
                 Surface(
-                    color = ZacBgSecondary.copy(alpha = 0.96f),
-                    shape = RoundedCornerShape(16.dp),
+                    color = ZacBgSecondary.copy(alpha = 0.98f),
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier
                         .padding(top = 8.dp)
-                        .border(1.dp, ZacBorder, RoundedCornerShape(16.dp))
+                        .border(1.dp, ZacBorder, RoundedCornerShape(18.dp))
                 ) {
                     Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        BubbleMenuRow(Icons.Default.CameraAlt, "Screenshot", ZacCyan) { expanded = false; onTakeScreenshot() }
-                        BubbleMenuRow(Icons.Default.Videocam, "Record Screen", ZacCrimson) { expanded = false; onStartRecording() }
-                        BubbleMenuRow(Icons.Default.VideoLibrary, "Capture Library", ZacEmerald) { expanded = false; onOpenCaptureStudio() }
-                        BubbleMenuRow(Icons.Default.Edit, "Quick Editor", ZacCyan) { expanded = false; onOpenEditorLatest() }
-                        BubbleMenuRow(Icons.Default.Settings, "Capture Settings", ZacCyan) { expanded = false; onOpenCaptureSettings() }
-                        BubbleMenuRow(Icons.Default.Close, "Collapse", ZacCrimson) { expanded = false }
+                        BubbleMenuRow(Icons.Rounded.CameraAlt, "Screenshot", ZacCyan) { expanded = false; onTakeScreenshot() }
+                        BubbleMenuRow(Icons.Rounded.Videocam, "Record Screen", ZacCrimson) { expanded = false; onStartRecording() }
+                        BubbleMenuRow(Icons.Rounded.VideoLibrary, "Capture Library", ZacEmerald) { expanded = false; onOpenCaptureStudio() }
+                        BubbleMenuRow(Icons.Rounded.Edit, "Quick Editor", ZacCyan) { expanded = false; onOpenEditorLatest() }
+                        BubbleMenuRow(Icons.Rounded.Settings, "Capture Settings", ZacCyan) { expanded = false; onOpenCaptureSettings() }
+                        BubbleMenuRow(Icons.Rounded.Close, "Collapse", ZacCrimson) { expanded = false }
                     }
                 }
             }

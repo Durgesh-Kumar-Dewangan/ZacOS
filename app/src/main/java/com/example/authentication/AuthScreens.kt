@@ -238,12 +238,12 @@ private fun WelcomeScreen(
         )
         highlights.forEach { (title, desc) ->
             Surface(
-                color = ZacSurface.copy(alpha = 0.85f),
-                shape = RoundedCornerShape(16.dp),
+                color = ZacSurface.copy(alpha = 0.94f),
+                shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 6.dp)
-                    .border(1.dp, ZacBorder, RoundedCornerShape(16.dp))
+                    .border(1.dp, ZacBorder, RoundedCornerShape(20.dp))
             ) {
                 Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
                     Icon(Icons.Default.Shield, contentDescription = null, tint = ZacCyan, modifier = Modifier.size(22.dp))
@@ -265,9 +265,9 @@ private fun WelcomeScreen(
                 .height(52.dp)
                 .testTag("welcome_continue_button"),
             colors = ButtonDefaults.buttonColors(containerColor = ZacCyan, contentColor = ZacBgPrimary),
-            shape = RoundedCornerShape(14.dp)
+            shape = CircleShape
         ) {
-            Text("Continue to Identity Setup", fontWeight = FontWeight.SemiBold)
+            Text("Continue to Identity Setup", fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(
@@ -276,7 +276,7 @@ private fun WelcomeScreen(
                 .fillMaxWidth()
                 .height(48.dp)
                 .testTag("welcome_skip_google_button"),
-            shape = RoundedCornerShape(14.dp)
+            shape = CircleShape
         ) {
             Text("Skip Google & Enter ZacOS Now")
         }
@@ -313,8 +313,8 @@ private fun GoogleLoginScreen(
             modifier = Modifier
                 .size(64.dp)
                 .clip(CircleShape)
-                .background(ZacBlue.copy(alpha = 0.2f))
-                .border(1.dp, ZacBlue, CircleShape),
+                .background(ZacCyan.copy(alpha = 0.16f))
+                .border(1.dp, ZacCyan.copy(alpha = 0.7f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Default.VerifiedUser, contentDescription = "Identity Verification", tint = ZacCyan, modifier = Modifier.size(32.dp))
@@ -343,12 +343,12 @@ private fun GoogleLoginScreen(
                 .height(52.dp)
                 .testTag("google_signin_button"),
             colors = ButtonDefaults.buttonColors(containerColor = ZacCyan, contentColor = ZacBgPrimary),
-            shape = RoundedCornerShape(14.dp)
+            shape = CircleShape
         ) {
             if (session.isLoading) {
                 CircularProgressIndicator(color = ZacBgPrimary, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             } else {
-                Text("Continue with Google", fontWeight = FontWeight.SemiBold)
+                Text("Continue with Google", fontWeight = FontWeight.Bold)
             }
         }
 
@@ -359,7 +359,7 @@ private fun GoogleLoginScreen(
                 .fillMaxWidth()
                 .height(50.dp)
                 .testTag("skip_google_use_now_button"),
-            shape = RoundedCornerShape(14.dp)
+            shape = CircleShape
         ) {
             Text("Skip Google & Enter ZacOS Now")
         }

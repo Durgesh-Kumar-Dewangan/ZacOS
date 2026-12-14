@@ -2,20 +2,29 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val ZacBgPrimary = Color(0xFF090B14)
-val ZacBgSecondary = Color(0xFF121522)
-val ZacSurface = Color(0xFF1C2030)
-val ZacSurfaceElevated = Color(0xFF23283D)
-val ZacBorder = Color(0xFF2D334D)
-val ZacBorderGlow = Color(0x5500D5FF)
+// ZacOS Deep OLED Charcoal & Electric Acid Lime Design Palette
+val ZacBgPrimary = Color(0xFF090A0D)
+val ZacBgSecondary = Color(0xFF111318)
+val ZacSurface = Color(0xFF161920)
+val ZacSurfaceElevated = Color(0xFF1F232C)
+val ZacBorder = Color(0xFF282D38)
+val ZacBorderGlow = Color(0x77C6FF1A)
 
-val ZacCyan = Color(0xFF00D5FF)
-val ZacBlue = Color(0xFF3978FF)
-val ZacViolet = Color(0xFF9257FF)
-val ZacEmerald = Color(0xFF10E88A)
-val ZacAmber = Color(0xFFFFB020)
-val ZacCrimson = Color(0xFFFF4D6A)
+// Primary Accent: Electric Acid Lime (matching Workspace UI & ZacOS emblem)
+val ZacLime = Color(0xFFC6FF1A)
+val ZacLimeDeep = Color(0xFF16240D)
+val ZacLimeBorder = Color(0xFF4F7A18)
+val ZacWhitePill = Color(0xFFF6F7F9)
+val ZacDarkOnAccent = Color(0xFF0B0D08)
 
-val ZacTextPrimary = Color(0xFFFFFFFF)
-val ZacTextSecondary = Color(0xFFAAB2C5)
-val ZacTextMuted = Color(0xFF6E7791)
+// Semantic Accents
+val ZacCyan = Color(0xFFC6FF1A)
+val ZacBlue = Color(0xFF4C8DFF)
+val ZacViolet = Color(0xFF8B6EFF)
+val ZacEmerald = Color(0xFF8EE81C)
+val ZacAmber = Color(0xFFFFB82E)
+val ZacCrimson = Color(0xFFFF4D67)
+
+val ZacTextPrimary = Color(0xFFF6F7F9)
+val ZacTextSecondary = Color(0xFF9BA3B4)
+val ZacTextMuted = Color(0xFF636B7D)
